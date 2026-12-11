@@ -791,8 +791,12 @@ rank_calculations <- function(teamid, Gameweeks) {
     Entry_History <- JSON_Output$entry_history %>%
       unlist() %>%
       t() %>%
-      as.data.frame()
-    
+      as.data.frame() %>%
+      mutate(
+        event = as.numeric(as.character(event)),
+        overall_rank = as.numeric(as.character(overall_rank)),
+        entry_name = team
+      )
     
     Team_Summary <- bind_rows(Team_Summary, Entry_History)
     
@@ -1298,7 +1302,7 @@ captaincy_parse <- function(team_id, Players_History, Gameweeks) {
 
 league_gwscore <- function(data) { 
   
-  p <- ggplot(data, aes(x = event, y = points, color = as.factor(entry_name), fill = as.factor(entry_name))) +
+  p <- p <- ggplot(data, aes(x = event, y = points, group = entry_name, color = as.factor(entry_name), fill = as.factor(entry_name))) +
     geom_borderline(size = 2, bordercolour = "#F3E9E2", borderwidth = 0.5, show.legend = F) +
     geom_point(aes(color = as.factor(entry_name)), shape = 21, stroke = 0.75, size = 5, color = "#F3E9E2") +
     geom_text(aes(label = points), size = 2, fontface = "bold", family = "Roboto", color = "white") +
@@ -1484,6 +1488,9 @@ team_picks_parse <- function(team_id, Gameweeks) {
       t() %>%
       as.data.frame()
     
+    
+    #Team_Summary <- bind_rows(Team_Summary, Entry_History)
+    Entry_History$event <- as.integer(Entry_History$event)
     
     Team_Summary <- bind_rows(Team_Summary, Entry_History)
     

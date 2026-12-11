@@ -7,6 +7,38 @@
 #    http://shiny.rstudio.com/
 #
 
+c('#0053A0' , '#002855' , '#4A90E2', '#FFC107', '#DC3545')
+
+c('#002855', '#4A90E2', '#3EBCD2', '#DC3545', '#FFC107', '#28A745') 
+
+c('#002855',  
+  '#2F7ED8',  
+  '#DC3545',
+  '#bb5434',
+  '#007A8A',
+  '#87274d')
+
+c('#007A8A',  # teal
+  '#1F5FBF',  # blue (step toward the key)
+  '#0053A0',  # PRIMARY BLUE (convergence point)
+  '#002855',  # deep navy
+  '#291340')  # deep purple (darkest)
+
+
+
+c('#002855',  # Navy
+  '#1F5FBF',  # Blue (darker)
+  '#007A8A',  # Teal (darker)
+  '#B02A37',  # Red (darker)
+  '#9A6A00',  # Amber/gold (darker)
+  '#1F7A3A')  # Green (darker)
+
+c('#87274d','#bb5434','#347aad','#152a56','#277b8e','#f4a362')
+
+c('#DB444B','#006BA2','#3EBCD2','#379A8B','#EBB434')
+
+c('#EAF2FB','#CFE2F7','#8DB9EA','#0053A0','#002855')
+  
 options(encoding = "UTF-8")
 Sys.setlocale("LC_CTYPE", "en_US.UTF-8")
 options(scipen=10000)
@@ -115,15 +147,15 @@ current_players <- JSON_Output$total_players
 #### Define Data Frames ######
 ##############################
 
-Players_Gameweek <- read.csv('./25_26/Players_Gameweek.csv')
+Players_Gameweek <- read.csv('./26_27/Players_Gameweek.csv')
 
-Players_History <- read.csv('./25_26/Players_History.csv')
+Players_History <- read.csv('./26_27/Players_History.csv')
 #Players_History <- All_Players_Final
 
-General_History <- read.csv('./25_26/General_Info.csv')
+General_History <- read.csv('./26_27/General_Info.csv')
 #General_History <- General_Info
 
-Fixtures <- read.csv('./25_26/Fixtures.csv')
+Fixtures <- read.csv('./26_27/Fixtures.csv')
 
 table_talk_df <- Players_History %>%
   select(-element, -fixture, -opponent_team, -kickoff_time, -modified, -starts, -id, -team, -element_type, -photo, -short_team_name, -opp_short_team_name, -Goals, -Opp_Goals, -name_club, -full_name, -team_h_score, -team_a_score, -recent_starts, -xg_against, -team_xg, first_name, second_name) %>%
@@ -153,7 +185,8 @@ table_talk_df <- Players_History %>%
 
 #team_id <- '110079'
 #team_id <- '18148'
-team_id <- '75141'
+#team_id <- '75141'
+team_id <- '5879447'
 
 FPL_Team <- GET(paste0('https://fantasy.premierleague.com/api/entry/', team_id,'/'))
 
@@ -365,7 +398,7 @@ ui <- dashboardPage(
                          box(status = "info",
                              collapsible = TRUE,
                              width = 12, 
-                             numericInput("team_id", label = "Enter FPL ID:", value = "75141"),
+                             numericInput("team_id", label = "Enter FPL ID:", value = "5879447"),
                              #submitButton("Update Team Info"),
                              textOutput("team_text"),
                              textOutput("player_text"),
@@ -413,7 +446,7 @@ ui <- dashboardPage(
                          box(status = "info",
                              collapsible = TRUE,
                              width = 12, 
-                             numericInput("bench_team_id", label = "Enter FPL ID:", value = "75141"),
+                             numericInput("bench_team_id", label = "Enter FPL ID:", value = "5879447"),
                              #submitButton("Update Team Info"),
                              textOutput("bench_team_text"),
                              textOutput("bench_player_text"),
@@ -462,7 +495,7 @@ ui <- dashboardPage(
                          box(status = "info",
                              collapsible = TRUE,
                              width = 6, 
-                             numericInput("team_id3", label = "Enter FPL ID:", value = "75141")),
+                             numericInput("team_id3", label = "Enter FPL ID:", value = "5879447")),
                              #actionButton("update7" ,"Update Transfer Points", icon("arrows-rotate"),
                             #              style="color: #fff; background-color: #337ab7; border-color: #2e6da4",
                             #              class = "btn btn-primary")),
@@ -572,7 +605,7 @@ tabItem(tabName = "leagues",
                  box(status = "info",
                      collapsible = TRUE,
                      width = 3, 
-                     numericInput("team_id2", label = "Enter FPL ID (Copy & Paste ID):",  value = 75141, step = 1, min = 1, max = current_players),
+                     numericInput("team_id2", label = "Enter FPL ID (Copy & Paste ID):",  value = 5879447, step = 1, min = 1, max = current_players),
                      textOutput("team_text2"),
                      textOutput("player_text2"),
                      textOutput("country_text2")),
@@ -587,7 +620,7 @@ tabItem(tabName = "leagues",
                  box(status = "danger",
                      collapsible = TRUE,
                      width = 3,
-                     selectInput('input_rival', label = "Rival ID", choices = c('75141')),
+                     selectInput('input_rival', label = "Rival ID", choices = c('5879447')),
                      textOutput("team_text3"),
                      textOutput("player_text3"),
                      textOutput("country_text3")),
@@ -669,7 +702,7 @@ tabItem(tabName = "ownership_tab",
                  box(status = "info",
                      collapsible = TRUE,
                      width = 4, 
-                     numericInput("own_team_id", label = "Enter FPL ID:", value = "75141"),
+                     numericInput("own_team_id", label = "Enter FPL ID:", value = "5879447"),
                      #submitButton("Update Team Info"),
                      textOutput("own_team_text"),
                      textOutput("own_player_text"),
@@ -1710,6 +1743,8 @@ server <- function(input, output, session) {
     
     
     Team_Summary <- temp_df %>%
+      mutate(rank_sort = as.numeric(as.character(rank_sort)),
+             overall_rank = as.numeric(as.character(overall_rank))) %>%
       mutate(rank_percentile = (rank_sort/ current_players)*100) %>%
       mutate(line_color = lead(rank_percentile)) %>%
       mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
@@ -1775,6 +1810,8 @@ server <- function(input, output, session) {
       
       
       Team_Summary <- temp_df %>%
+        mutate(rank_sort = as.numeric(as.character(rank_sort)),
+               overall_rank = as.numeric(as.character(overall_rank))) %>%
         mutate(rank_percentile = (rank_sort/ current_players)*100) %>%
         mutate(line_color = lead(rank_percentile)) %>%
         mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
@@ -1883,6 +1920,8 @@ server <- function(input, output, session) {
     
     Team_Summary <- temp_df %>%
       #mutate(line_color = lead(overall_rank)) %>%
+      mutate(rank_sort = as.numeric(as.character(rank_sort)),
+             overall_rank = as.numeric(as.character(overall_rank))) %>%
       mutate(line_color = lag(overall_rank)) %>%
       mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
                                      overall_rank < 1000 ~ as.character(overall_rank),
@@ -1955,6 +1994,8 @@ server <- function(input, output, session) {
       
       Team_Summary <- temp_df %>%
         #mutate(line_color = lead(overall_rank)) %>%
+        mutate(rank_sort = as.numeric(as.character(rank_sort)),
+               overall_rank = as.numeric(as.character(overall_rank))) %>%
         mutate(line_color = lag(overall_rank)) %>%
         mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
                                        overall_rank < 1000 ~ as.character(overall_rank),
@@ -2021,6 +2062,8 @@ server <- function(input, output, session) {
     
     
     Team_Summary <- temp_df %>%
+      mutate(points_on_bench = as.numeric(as.character(points_on_bench)),
+             overall_rank = as.numeric(as.character(overall_rank))) %>%
       mutate(line_color = lead(points_on_bench)) %>%
       mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
                                      overall_rank < 1000 ~ as.character(overall_rank),
@@ -2090,6 +2133,8 @@ server <- function(input, output, session) {
       
       
       Team_Summary <- temp_df %>%
+        mutate(points_on_bench = as.numeric(as.character(points_on_bench)),
+               overall_rank = as.numeric(as.character(overall_rank))) %>%
         mutate(line_color = lead(points_on_bench)) %>%
         mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
                                        overall_rank < 1000 ~ as.character(overall_rank),
@@ -2275,18 +2320,19 @@ server <- function(input, output, session) {
   
   output$league_plot <- renderPlot({
     
-    Combined_Team <- league_parse(input$team_id2, input$input_rival, max(Players_History$round))
+    Combined_Team <- league_parse(
+      input$team_id2,
+      input$input_rival,
+      max(Players_History$round)
+    ) %>%
+      mutate(
+        event = as.numeric(as.character(event)),
+        points = as.numeric(as.character(points)),
+        rank_sort = as.numeric(as.character(rank_sort)),
+        overall_rank = as.numeric(as.character(overall_rank))
+      )
     
-    #maxi <- 10
-    #for (i in 1:maxi) {
-    #  updateProgressBar(session = session, id = "pb4", value = (i/maxi)*100)
-    #  Sys.sleep(0.1)
-    #}
-    
-    #v$plot <- league_gwscore(Combined_Team)
     p <- league_gwscore(Combined_Team)
-    
-    #p <- v$plot
     
     p
     
@@ -2319,26 +2365,28 @@ server <- function(input, output, session) {
     
   
   output$league_gwplot <- renderPlot({
-
     
-    Combined_Team <- league_parse(input$team_id2, input$input_rival, max(Players_History$round)) %>%
-      mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
-                                     overall_rank < 1000 ~ as.character(overall_rank),
-                                     T ~ paste0(round(overall_rank / 1000, digits = 0),"K")))
+    Combined_Team <- league_parse(
+      input$team_id2,
+      input$input_rival,
+      max(Players_History$round)
+    ) %>%
+      mutate(
+        event = as.numeric(as.character(event)),
+        rank_sort = as.numeric(as.character(rank_sort)),
+        overall_rank = as.numeric(as.character(overall_rank))
+      ) %>%
+      mutate(
+        total_short = case_when(
+          overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
+          overall_rank < 1000 ~ as.character(overall_rank),
+          TRUE ~ paste0(round(overall_rank / 1000, digits = 0), "K")
+        )
+      )
     
-    #maxi <- 10
-    #for (i in 1:maxi) {
-    #  updateProgressBar(session = session, id = "pb3", value = (i/maxi)*100)
-    #  Sys.sleep(0.1)
-    #}
-    
-    #v2$plot <- league_gwrank(Combined_Team)
     p <- league_gwrank(Combined_Team)
     
-    #p <- v2$plot
-    
     p
-    
     
   })
   
@@ -2349,6 +2397,8 @@ server <- function(input, output, session) {
     content = function(file){
       
       Combined_Team <- league_parse(input$team_id2, input$input_rival, max(Players_History$round)) %>%
+        mutate(rank_sort = as.numeric(as.character(rank_sort)),
+               overall_rank = as.numeric(as.character(overall_rank))) %>%
         mutate(total_short = case_when(overall_rank >= 1000000 ~ paste0(round(overall_rank / 1000000, digits = 1), "M"),
                                        overall_rank < 1000 ~ as.character(overall_rank),
                                        T ~ paste0(round(overall_rank / 1000, digits = 0),"K")))
@@ -2967,9 +3017,11 @@ server <- function(input, output, session) {
                                        Team == "BHA" ~ "#0057B8",
                                        Team == "BUR" ~ "#6C1D45",
                                        Team == "CHE" ~ "#034694",
+                                       Team == "COV" ~ "#059DD9",
                                        Team == "CRY" ~ "#1B458F",
                                        Team == "EVE" ~ "#003399",
                                        Team == "FUL" ~ "#000000",
+                                       Team == "HUL" ~ "#F18A01",
                                        Team == "LEE" ~ "#FFCD00",
                                        Team == "LIV" ~ "#C8102E",
                                        Team == "LUT" ~ "#F78F1E",
@@ -2984,7 +3036,8 @@ server <- function(input, output, session) {
                                        Team == "WOL" ~ "#FDB913",
                                        Team == "IPS" ~ "#3a64a3",
                                        Team == "LEI" ~ "#003090",
-                                       Team == "SOU" ~ "#D71920")) %>%
+                                       Team == "SOU" ~ "#D71920",
+                                       Team == "SUN" ~ "#EB172B")) %>%
         mutate(Player_Space = str_replace(Player, " ","\n")) %>%
         arrange(desc(get(metric1)), Team) %>% 
         head(input$top)
@@ -3022,9 +3075,12 @@ server <- function(input, output, session) {
                                        Team == "BHA" ~ "#0057B8",
                                        Team == "BUR" ~ "#6C1D45",
                                        Team == "CHE" ~ "#034694",
+                                       Team == "COV" ~ "#059DD9",
                                        Team == "CRY" ~ "#1B458F",
                                        Team == "EVE" ~ "#003399",
                                        Team == "FUL" ~ "#000000",
+                                       Team == "HUL" ~ "#F18A01",
+                                       Team == "LEE" ~ "#FFCD00",
                                        Team == "LIV" ~ "#C8102E",
                                        Team == "LUT" ~ "#F78F1E",
                                        Team == "MCI" ~ "#6CABDD",
@@ -3032,9 +3088,14 @@ server <- function(input, output, session) {
                                        Team == "NEW" ~ "#241F20",
                                        Team == "NFO" ~ "#DD0000",
                                        Team == "SHU" ~ "#EE2737",
+                                       Team == "SUN" ~ "#EB172B",
                                        Team == "TOT" ~ "#132257",
                                        Team == "WHU" ~ "#7A263A",
-                                       Team == "WOL" ~ "#FDB913")) %>%
+                                       Team == "WOL" ~ "#FDB913",
+                                       Team == "IPS" ~ "#3a64a3",
+                                       Team == "LEI" ~ "#003090",
+                                       Team == "SOU" ~ "#D71920",
+                                       Team == "SUN" ~ "#EB172B")) %>%
         mutate(Player_Space = str_replace(Player, " ","\n")) %>%
         arrange(desc(get(metric1)), Team) %>% 
         head(input$top)
@@ -4384,12 +4445,27 @@ server <- function(input, output, session) {
     
     highlighted_managers <- input$team_highlight
       
+      # df <- Team_Summary %>%
+      #   group_by(event) %>%
+      #   mutate(manager_rank = dense_rank(overall_rank)) %>%
+      #   ungroup() %>%
+      #   mutate(coloured_manager = case_when(entry_name %in% highlighted_managers ~ entry_name,
+      #                                       T ~ "Other Managers")) 
+      
       df <- Team_Summary %>%
+        mutate(
+          event = as.numeric(as.character(event)),
+          overall_rank = as.numeric(as.character(overall_rank))
+        ) %>%
         group_by(event) %>%
         mutate(manager_rank = dense_rank(overall_rank)) %>%
         ungroup() %>%
-        mutate(coloured_manager = case_when(entry_name %in% highlighted_managers ~ entry_name,
-                                            T ~ "Other Managers")) 
+        mutate(
+          coloured_manager = case_when(
+            entry_name %in% highlighted_managers ~ entry_name,
+            TRUE ~ "Other Managers"
+          )
+        )
       
       #palette_1 <- c("lightgray","#66C2A5","#3288BD","#5E4FA2","#D12E7C","#F47D20","#DFCA94")
       palette_1 <- c('lightgray','#DB444B','#006BA2','#3EBCD2','#379A8B','#EBB434','#B4BA39','#9A607F','#D1B07C')
@@ -4647,9 +4723,12 @@ server <- function(input, output, session) {
                                      Team == "BHA" ~ "#0057B8",
                                      Team == "BUR" ~ "#6C1D45",
                                      Team == "CHE" ~ "#034694",
+                                     Team == "COV" ~ "#059DD9",
                                      Team == "CRY" ~ "#1B458F",
                                      Team == "EVE" ~ "#003399",
                                      Team == "FUL" ~ "#000000",
+                                     Team == "HUL" ~ "#F18A01",
+                                     Team == "LEE" ~ "#FFCD00",
                                      Team == "LIV" ~ "#C8102E",
                                      Team == "LUT" ~ "#F78F1E",
                                      Team == "MCI" ~ "#6CABDD",
@@ -4657,12 +4736,14 @@ server <- function(input, output, session) {
                                      Team == "NEW" ~ "#241F20",
                                      Team == "NFO" ~ "#DD0000",
                                      Team == "SHU" ~ "#EE2737",
+                                     Team == "SUN" ~ "#EB172B",
                                      Team == "TOT" ~ "#132257",
                                      Team == "WHU" ~ "#7A263A",
                                      Team == "WOL" ~ "#FDB913",
                                      Team == "IPS" ~ "#3a64a3",
                                      Team == "LEI" ~ "#003090",
-                                     Team == "SOU" ~ "#D71920")) %>%
+                                     Team == "SOU" ~ "#D71920",
+                                     Team == "SUN" ~ "#EB172B")) %>%
       mutate(team_colour = case_when(yes_in_group == F ~ "lightgray",
                                      T ~ team_colour)) %>%
       mutate(x_prev = round - 1)
@@ -4824,9 +4905,12 @@ server <- function(input, output, session) {
                                      Team == "BHA" ~ "#0057B8",
                                      Team == "BUR" ~ "#6C1D45",
                                      Team == "CHE" ~ "#034694",
+                                     Team == "COV" ~ "#059DD9",
                                      Team == "CRY" ~ "#1B458F",
                                      Team == "EVE" ~ "#003399",
                                      Team == "FUL" ~ "#000000",
+                                     Team == "HUL" ~ "#F18A01",
+                                     Team == "LEE" ~ "#FFCD00",
                                      Team == "LIV" ~ "#C8102E",
                                      Team == "LUT" ~ "#F78F1E",
                                      Team == "MCI" ~ "#6CABDD",
@@ -4834,12 +4918,14 @@ server <- function(input, output, session) {
                                      Team == "NEW" ~ "#241F20",
                                      Team == "NFO" ~ "#DD0000",
                                      Team == "SHU" ~ "#EE2737",
+                                     Team == "SUN" ~ "#EB172B",
                                      Team == "TOT" ~ "#132257",
                                      Team == "WHU" ~ "#7A263A",
                                      Team == "WOL" ~ "#FDB913",
                                      Team == "IPS" ~ "#3a64a3",
                                      Team == "LEI" ~ "#003090",
-                                     Team == "SOU" ~ "#D71920")) %>%
+                                     Team == "SOU" ~ "#D71920",
+                                     Team == "SUN" ~ "#EB172B")) %>%
       mutate(team_colour = case_when(yes_in_group == F ~ "lightgray",
                                      T ~ team_colour)) %>%
       mutate(x_prev = round - 1)
@@ -4972,9 +5058,12 @@ server <- function(input, output, session) {
                                      Team == "BHA" ~ "#0057B8",
                                      Team == "BUR" ~ "#6C1D45",
                                      Team == "CHE" ~ "#034694",
+                                     Team == "COV" ~ "#059DD9",
                                      Team == "CRY" ~ "#1B458F",
                                      Team == "EVE" ~ "#003399",
                                      Team == "FUL" ~ "#000000",
+                                     Team == "HUL" ~ "#F18A01",
+                                     Team == "LEE" ~ "#FFCD00",
                                      Team == "LIV" ~ "#C8102E",
                                      Team == "LUT" ~ "#F78F1E",
                                      Team == "MCI" ~ "#6CABDD",
@@ -4982,12 +5071,14 @@ server <- function(input, output, session) {
                                      Team == "NEW" ~ "#241F20",
                                      Team == "NFO" ~ "#DD0000",
                                      Team == "SHU" ~ "#EE2737",
+                                     Team == "SUN" ~ "#EB172B",
                                      Team == "TOT" ~ "#132257",
                                      Team == "WHU" ~ "#7A263A",
                                      Team == "WOL" ~ "#FDB913",
                                      Team == "IPS" ~ "#3a64a3",
                                      Team == "LEI" ~ "#003090",
-                                     Team == "SOU" ~ "#D71920")) %>%
+                                     Team == "SOU" ~ "#D71920",
+                                     Team == "SUN" ~ "#EB172B")) %>%
       complete(element, round) %>%
       group_by(element) %>%
       fill(name_club, .direction = "updown") %>%
@@ -5129,9 +5220,12 @@ server <- function(input, output, session) {
                                        Team == "BHA" ~ "#0057B8",
                                        Team == "BUR" ~ "#6C1D45",
                                        Team == "CHE" ~ "#034694",
+                                       Team == "COV" ~ "#059DD9",
                                        Team == "CRY" ~ "#1B458F",
                                        Team == "EVE" ~ "#003399",
                                        Team == "FUL" ~ "#000000",
+                                       Team == "HUL" ~ "#F18A01",
+                                       Team == "LEE" ~ "#FFCD00",
                                        Team == "LIV" ~ "#C8102E",
                                        Team == "LUT" ~ "#F78F1E",
                                        Team == "MCI" ~ "#6CABDD",
@@ -5139,12 +5233,14 @@ server <- function(input, output, session) {
                                        Team == "NEW" ~ "#241F20",
                                        Team == "NFO" ~ "#DD0000",
                                        Team == "SHU" ~ "#EE2737",
+                                       Team == "SUN" ~ "#EB172B",
                                        Team == "TOT" ~ "#132257",
                                        Team == "WHU" ~ "#7A263A",
                                        Team == "WOL" ~ "#FDB913",
                                        Team == "IPS" ~ "#3a64a3",
                                        Team == "LEI" ~ "#003090",
-                                       Team == "SOU" ~ "#D71920")) %>%
+                                       Team == "SOU" ~ "#D71920",
+                                       Team == "SUN" ~ "#EB172B")) %>%
         complete(element, round) %>%
         group_by(element) %>%
         fill(name_club, .direction = "updown") %>%
@@ -5292,9 +5388,12 @@ server <- function(input, output, session) {
                                      Team == "BHA" ~ "#0057B8",
                                      Team == "BUR" ~ "#6C1D45",
                                      Team == "CHE" ~ "#034694",
+                                     Team == "COV" ~ "#059DD9",
                                      Team == "CRY" ~ "#1B458F",
                                      Team == "EVE" ~ "#003399",
                                      Team == "FUL" ~ "#000000",
+                                     Team == "HUL" ~ "#F18A01",
+                                     Team == "LEE" ~ "#FFCD00",
                                      Team == "LIV" ~ "#C8102E",
                                      Team == "LUT" ~ "#F78F1E",
                                      Team == "MCI" ~ "#6CABDD",
@@ -5302,12 +5401,14 @@ server <- function(input, output, session) {
                                      Team == "NEW" ~ "#241F20",
                                      Team == "NFO" ~ "#DD0000",
                                      Team == "SHU" ~ "#EE2737",
+                                     Team == "SUN" ~ "#EB172B",
                                      Team == "TOT" ~ "#132257",
                                      Team == "WHU" ~ "#7A263A",
                                      Team == "WOL" ~ "#FDB913",
                                      Team == "IPS" ~ "#3a64a3",
                                      Team == "LEI" ~ "#003090",
-                                     Team == "SOU" ~ "#D71920")) %>%
+                                     Team == "SOU" ~ "#D71920",
+                                     Team == "SUN" ~ "#EB172B")) %>%
       complete(element, round) %>%
       group_by(element) %>%
       fill(name_club, .direction = "updown") %>%
@@ -5456,9 +5557,12 @@ server <- function(input, output, session) {
                                        Team == "BHA" ~ "#0057B8",
                                        Team == "BUR" ~ "#6C1D45",
                                        Team == "CHE" ~ "#034694",
+                                       Team == "COV" ~ "#059DD9",
                                        Team == "CRY" ~ "#1B458F",
                                        Team == "EVE" ~ "#003399",
                                        Team == "FUL" ~ "#000000",
+                                       Team == "HUL" ~ "#F18A01",
+                                       Team == "LEE" ~ "#FFCD00",
                                        Team == "LIV" ~ "#C8102E",
                                        Team == "LUT" ~ "#F78F1E",
                                        Team == "MCI" ~ "#6CABDD",
@@ -5466,12 +5570,14 @@ server <- function(input, output, session) {
                                        Team == "NEW" ~ "#241F20",
                                        Team == "NFO" ~ "#DD0000",
                                        Team == "SHU" ~ "#EE2737",
+                                       Team == "SUN" ~ "#EB172B",
                                        Team == "TOT" ~ "#132257",
                                        Team == "WHU" ~ "#7A263A",
                                        Team == "WOL" ~ "#FDB913",
                                        Team == "IPS" ~ "#3a64a3",
                                        Team == "LEI" ~ "#003090",
-                                       Team == "SOU" ~ "#D71920")) %>%
+                                       Team == "SOU" ~ "#D71920",
+                                       Team == "SUN" ~ "#EB172B")) %>%
         complete(element, round) %>%
         group_by(element) %>%
         fill(name_club, .direction = "updown") %>%
@@ -5575,9 +5681,11 @@ server <- function(input, output, session) {
                                      Team == "BHA" ~ "#0057B8",
                                      Team == "BUR" ~ "#6C1D45",
                                      Team == "CHE" ~ "#034694",
+                                     Team == "COV" ~ "#059DD9",
                                      Team == "CRY" ~ "#1B458F",
                                      Team == "EVE" ~ "#003399",
                                      Team == "FUL" ~ "#000000",
+                                     Team == "HUL" ~ "#F18A01",
                                      Team == "LEE" ~ "#FFCD00",
                                      Team == "LIV" ~ "#C8102E",
                                      Team == "LUT" ~ "#F78F1E",
@@ -5592,7 +5700,8 @@ server <- function(input, output, session) {
                                      Team == "WOL" ~ "#FDB913",
                                      Team == "IPS" ~ "#3a64a3",
                                      Team == "LEI" ~ "#003090",
-                                     Team == "SOU" ~ "#D71920")) %>%
+                                     Team == "SOU" ~ "#D71920",
+                                     Team == "SUN" ~ "#EB172B")) %>%
       mutate(final_colour = case_when(Player %in% player_highlight ~ team_colour,
                                       T ~ "gray")) %>%
       mutate(Tooltip = paste0("\n\nPlayer: ", Player, "\n",input$scatter_x, ": ", get(input$scatter_x), "\n",input$scatter_y, ": ", get(input$scatter_y)))
@@ -5685,9 +5794,12 @@ server <- function(input, output, session) {
                                        Team == "BHA" ~ "#0057B8",
                                        Team == "BUR" ~ "#6C1D45",
                                        Team == "CHE" ~ "#034694",
+                                       Team == "COV" ~ "#059DD9",
                                        Team == "CRY" ~ "#1B458F",
                                        Team == "EVE" ~ "#003399",
                                        Team == "FUL" ~ "#000000",
+                                       Team == "HUL" ~ "#F18A01",
+                                       Team == "LEE" ~ "#FFCD00",
                                        Team == "LIV" ~ "#C8102E",
                                        Team == "LUT" ~ "#F78F1E",
                                        Team == "MCI" ~ "#6CABDD",
@@ -5695,12 +5807,14 @@ server <- function(input, output, session) {
                                        Team == "NEW" ~ "#241F20",
                                        Team == "NFO" ~ "#DD0000",
                                        Team == "SHU" ~ "#EE2737",
+                                       Team == "SUN" ~ "#EB172B",
                                        Team == "TOT" ~ "#132257",
                                        Team == "WHU" ~ "#7A263A",
                                        Team == "WOL" ~ "#FDB913",
                                        Team == "IPS" ~ "#3a64a3",
                                        Team == "LEI" ~ "#003090",
-                                       Team == "SOU" ~ "#D71920")) %>%
+                                       Team == "SOU" ~ "#D71920",
+                                       Team == "SUN" ~ "#EB172B")) %>%
         mutate(final_colour = case_when(Player %in% player_highlight ~ team_colour,
                                         T ~ "gray")) %>%
         mutate(Tooltip = paste0("\n\nPlayer: ", Player, "\n",input$scatter_x, ": ", get(input$scatter_x), "\n",input$scatter_y, ": ", get(input$scatter_y)))
@@ -5788,9 +5902,12 @@ server <- function(input, output, session) {
                                        Team == "BHA" ~ "#0057B8",
                                        Team == "BUR" ~ "#6C1D45",
                                        Team == "CHE" ~ "#034694",
+                                       Team == "COV" ~ "#059DD9",
                                        Team == "CRY" ~ "#1B458F",
                                        Team == "EVE" ~ "#003399",
                                        Team == "FUL" ~ "#000000",
+                                       Team == "HUL" ~ "#F18A01",
+                                       Team == "LEE" ~ "#FFCD00",
                                        Team == "LIV" ~ "#C8102E",
                                        Team == "LUT" ~ "#F78F1E",
                                        Team == "MCI" ~ "#6CABDD",
@@ -5798,12 +5915,14 @@ server <- function(input, output, session) {
                                        Team == "NEW" ~ "#241F20",
                                        Team == "NFO" ~ "#DD0000",
                                        Team == "SHU" ~ "#EE2737",
+                                       Team == "SUN" ~ "#EB172B",
                                        Team == "TOT" ~ "#132257",
                                        Team == "WHU" ~ "#7A263A",
                                        Team == "WOL" ~ "#FDB913",
                                        Team == "IPS" ~ "#3a64a3",
                                        Team == "LEI" ~ "#003090",
-                                       Team == "SOU" ~ "#D71920")) %>%
+                                       Team == "SOU" ~ "#D71920",
+                                       Team == "SUN" ~ "#EB172B")) %>%
         mutate(final_colour = case_when(Player %in% player_highlight ~ team_colour,
                                         T ~ "gray")) %>%
         mutate(Tooltip = paste0("\n\nPlayer: ", Player, "\n",input$scatter_x, ": ", get(input$scatter_x), "\n",input$scatter_y, ": ", get(input$scatter_y)))
@@ -5900,26 +6019,34 @@ output$prediction_plot <- renderPlot({
   
   tmp_df <- read_csv(prediction_path) %>%
     #read_excel(prediction_path) %>%
-    mutate(team_colour = case_when(Team == "Arsenal" ~ "#EF0107",
-                                   Team == "Aston Villa" ~ "#670E36",
-                                   Team == "Bournemouth" ~ "#B50E12",
-                                   Team == "Brentford" ~ "#E30613",
-                                   Team == "Brighton" ~ "#0057B8",
-                                   Team == "Burnley" ~ "#6C1D45",
-                                   Team == "Chelsea" ~ "#034694",
-                                   Team == "Crystal Palace" ~ "#1B458F",
-                                   Team == "Everton" ~ "#003399",
-                                   Team == "Fulham" ~ "#000000",
-                                   Team == "Liverpool" ~ "#C8102E",
-                                   Team == "Luton" ~ "#F78F1E",
-                                   Team == "Man City" ~ "#6CABDD",
-                                   Team == "Man Utd" ~ "#DA291C",
-                                   Team == "Newcastle" ~ "#241F20",
-                                   Team == "Nott'm Forest" ~ "#DD0000",
-                                   Team == "Sheffield Utd" ~ "#EE2737",
-                                   Team == "Spurs" ~ "#132257",
-                                   Team == "West Ham" ~ "#7A263A",
-                                   Team == "Wolves" ~ "#FDB913")) %>%
+    mutate(team_colour = case_when(Team == "ARS" ~ "#EF0107",
+                                   Team == "AVL" ~ "#670E36",
+                                   Team == "BOU" ~ "#B50E12",
+                                   Team == "BRE" ~ "#E30613",
+                                   Team == "BHA" ~ "#0057B8",
+                                   Team == "BUR" ~ "#6C1D45",
+                                   Team == "CHE" ~ "#034694",
+                                   Team == "COV" ~ "#059DD9",
+                                   Team == "CRY" ~ "#1B458F",
+                                   Team == "EVE" ~ "#003399",
+                                   Team == "FUL" ~ "#000000",
+                                   Team == "HUL" ~ "#F18A01",
+                                   Team == "LEE" ~ "#FFCD00",
+                                   Team == "LIV" ~ "#C8102E",
+                                   Team == "LUT" ~ "#F78F1E",
+                                   Team == "MCI" ~ "#6CABDD",
+                                   Team == "MUN" ~ "#DA291C",
+                                   Team == "NEW" ~ "#241F20",
+                                   Team == "NFO" ~ "#DD0000",
+                                   Team == "SHU" ~ "#EE2737",
+                                   Team == "SUN" ~ "#EB172B",
+                                   Team == "TOT" ~ "#132257",
+                                   Team == "WHU" ~ "#7A263A",
+                                   Team == "WOL" ~ "#FDB913",
+                                   Team == "IPS" ~ "#3a64a3",
+                                   Team == "LEI" ~ "#003090",
+                                   Team == "SOU" ~ "#D71920",
+                                   Team == "SUN" ~ "#EB172B")) %>%
     mutate(team_short = case_when(Team == "Arsenal" ~ "ARS",
                                   Team == "Aston Villa" ~ "AVL",
                                   Team == "Bournemouth" ~ "BOU",
@@ -6068,26 +6195,34 @@ output$prediction_download <- downloadHandler(
     
     tmp_df <- read_csv(prediction_path) %>%
       #read_excel(prediction_path) %>%
-      mutate(team_colour = case_when(Team == "Arsenal" ~ "#EF0107",
-                                     Team == "Aston Villa" ~ "#670E36",
-                                     Team == "Bournemouth" ~ "#B50E12",
-                                     Team == "Brentford" ~ "#E30613",
-                                     Team == "Brighton" ~ "#0057B8",
-                                     Team == "Burnley" ~ "#6C1D45",
-                                     Team == "Chelsea" ~ "#034694",
-                                     Team == "Crystal Palace" ~ "#1B458F",
-                                     Team == "Everton" ~ "#003399",
-                                     Team == "Fulham" ~ "#000000",
-                                     Team == "Liverpool" ~ "#C8102E",
-                                     Team == "Luton" ~ "#F78F1E",
-                                     Team == "Man City" ~ "#6CABDD",
-                                     Team == "Man Utd" ~ "#DA291C",
-                                     Team == "Newcastle" ~ "#241F20",
-                                     Team == "Nott'm Forest" ~ "#DD0000",
-                                     Team == "Sheffield Utd" ~ "#EE2737",
-                                     Team == "Spurs" ~ "#132257",
-                                     Team == "West Ham" ~ "#7A263A",
-                                     Team == "Wolves" ~ "#FDB913")) %>%
+      mutate(team_colour = case_when(Team == "ARS" ~ "#EF0107",
+                                     Team == "AVL" ~ "#670E36",
+                                     Team == "BOU" ~ "#B50E12",
+                                     Team == "BRE" ~ "#E30613",
+                                     Team == "BHA" ~ "#0057B8",
+                                     Team == "BUR" ~ "#6C1D45",
+                                     Team == "CHE" ~ "#034694",
+                                     Team == "COV" ~ "#059DD9",
+                                     Team == "CRY" ~ "#1B458F",
+                                     Team == "EVE" ~ "#003399",
+                                     Team == "FUL" ~ "#000000",
+                                     Team == "HUL" ~ "#F18A01",
+                                     Team == "LEE" ~ "#FFCD00",
+                                     Team == "LIV" ~ "#C8102E",
+                                     Team == "LUT" ~ "#F78F1E",
+                                     Team == "MCI" ~ "#6CABDD",
+                                     Team == "MUN" ~ "#DA291C",
+                                     Team == "NEW" ~ "#241F20",
+                                     Team == "NFO" ~ "#DD0000",
+                                     Team == "SHU" ~ "#EE2737",
+                                     Team == "SUN" ~ "#EB172B",
+                                     Team == "TOT" ~ "#132257",
+                                     Team == "WHU" ~ "#7A263A",
+                                     Team == "WOL" ~ "#FDB913",
+                                     Team == "IPS" ~ "#3a64a3",
+                                     Team == "LEI" ~ "#003090",
+                                     Team == "SOU" ~ "#D71920",
+                                     Team == "SUN" ~ "#EB172B")) %>%
       mutate(team_short = case_when(Team == "Arsenal" ~ "ARS",
                                     Team == "Aston Villa" ~ "AVL",
                                     Team == "Bournemouth" ~ "BOU",
