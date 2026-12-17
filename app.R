@@ -849,17 +849,17 @@ tabItem(tabName = "teams_tab",
                     #              style="color: #fff; background-color: #337ab7; border-color: #2e6da4",
                     #              class = "btn btn-primary"),
                     # progressBar(id = "pb11", value = 0, display_pct = T),
-                     #plotOutput("team_xg_trend"), 
-                     #downloadButton("download_xgtrend",
-                     #label = "Download this plot"
-                    ),
+                     plotOutput("team_xg_trend"),
+                     downloadButton("download_xgtrend",
+                     label = "Download this plot",
+                    #),
                  # box(status = "primary",
                  #     collapsible = TRUE,
                  #     inline = FALSE,
                  #     width = 12, 
                  #     dataTableOutput('table_team')),
                  
-        )), 
+        )))), 
 # AI tab content 
 # ui.R (or UI section)
 tabItem(
@@ -4103,44 +4103,115 @@ server <- function(input, output, session) {
       mutate(team = case_when(was_home == 'TRUE' ~ paste0('GW', round, ' - ', short_team_name, " (A)"),
                               was_home == 'FALSE' ~ paste0('GW', round, ' - ', short_team_name, " (H)"))) %>%
       group_by(short_team_name, round, opposition, team) %>%
-      summarise(count = n()) %>%
+      summarise(count = n(), .groups = "drop") %>%
       ungroup() %>%
       group_by(short_team_name, round) %>%
       filter(count >= 11) %>%
       ungroup() %>%
       unite("merged",opposition:team, remove = F)
     
+    test_minutes <- Players_History %>%
+      mutate(
+        opposition = case_when(
+          was_home == "TRUE" ~ paste0("GW", round, " - ", opp_short_team_name, " (H)"),
+          was_home == "FALSE" ~ paste0("GW", round, " - ", opp_short_team_name, " (A)")
+        ),
+        team = case_when(
+          was_home == "TRUE" ~ paste0("GW", round, " - ", short_team_name, " (A)"),
+          was_home == "FALSE" ~ paste0("GW", round, " - ", short_team_name, " (H)")
+        )
+      ) %>%
+      unite("merged", opposition, team, sep = "_", remove = FALSE) %>%
+      filter(red_cards == 0, minutes == 90)
+
+    
     Minutes_Data <- Players_History %>%
       mutate(opposition = case_when(was_home == 'TRUE' ~ paste0('GW', round, ' - ', opp_short_team_name, " (H)"),
                                     was_home == 'FALSE' ~ paste0('GW', round, ' - ', opp_short_team_name, " (A)"))) %>%
       mutate(team = case_when(was_home == 'TRUE' ~ paste0('GW', round, ' - ', short_team_name, " (A)"),
                               was_home == 'FALSE' ~ paste0('GW', round, ' - ', short_team_name, " (H)"))) %>%
-      unite("merged",opposition:team, remove = F) %>%
+      unite("merged", opposition, team, sep = "_", remove = FALSE) %>%
       filter(red_cards == 0) %>%
       filter(minutes == 90) %>%
       filter(merged %in% fixtures_df$merged) %>%
       group_by(short_team_name, opp_short_team_name, round, merged) %>%
-      reframe(xg_conceded = max(expected_goals_conceded),
-              opposition = unique(opposition),
-              team = unique(team),
-              opp_strength = unique(opp_strength),
-              goals_conceded = max(goals_conceded)) %>% 
+      reframe(
+        xg_conceded = if (all(is.na(expected_goals_conceded))) {
+          NA_real_
+        } else {
+          max(expected_goals_conceded, na.rm = TRUE)
+        },
+        opposition = first(opposition),
+        team = first(team),
+        opp_strength = first(opp_strength),
+        goals_conceded = if (all(is.na(goals_conceded))) {
+          NA_real_
+        } else {
+          max(goals_conceded, na.rm = TRUE)
+        }
+      ) %>%
       unite("merged2",team:opposition, remove = F) %>%
       arrange(desc(merged))
     
     
-    tmp <- Minutes_Data %>% select(-short_team_name, -opp_short_team_name, -team, -merged2) %>% rename(opp_team = opposition, mystery = merged, xg = xg_conceded, strength = opp_strength, goals = goals_conceded) #%>%
-    #arrange(desc(mystery))
+    tmp <- Minutes_Data %>%
+      select(
+        short_team_name,
+        opp_short_team_name,
+        round,
+        xg_conceded
+      ) %>%
+      rename(
+        opponent_team = short_team_name,
+        opponent_opposition = opp_short_team_name,
+        xg = xg_conceded
+      )
     
-    #test <- bind_cols(Minutes_Data,tmp)
     
-    final_df <- left_join(Minutes_Data,tmp, by = c('merged2' = 'mystery', 'round')) %>%
-      filter(team != opposition) %>%
+    joined_df <- left_join(
+      Minutes_Data,
+      tmp,
+      by = c(
+        "round",
+        "short_team_name" = "opponent_opposition",
+        "opp_short_team_name" = "opponent_team"
+      )
+    )
+    
+    print(
+      joined_df %>%
+        summarise(
+          rows = n(),
+          matched_xg = sum(!is.na(xg)),
+          missing_xg = sum(is.na(xg)),
+          matched_opponent = sum(!is.na(xg_conceded))
+        )
+    )
+    final_df <- joined_df  %>%
+      filter(short_team_name != opp_short_team_name) %>%
       select(-merged,-merged2) %>%
       arrange(round, short_team_name) %>%
       group_by(short_team_name) %>%
-      mutate(smooth_xg = rollapplyr(xg, input$smooth_slider, mean, partial = TRUE),
-             smooth_opp_xg = rollapplyr(xg_conceded, input$smooth_slider, mean, partial = TRUE)) %>%
+      mutate(
+        smooth_xg = rollapplyr(
+          xg,
+          input$smooth_slider,
+          function(z) {
+            if (all(is.na(z))) NA_real_ else mean(z, na.rm = TRUE)
+          },
+          partial = TRUE
+        ),
+        smooth_opp_xg = rollapplyr(
+          xg_conceded,
+          input$smooth_slider,
+          function(z) {
+            if (all(is.na(z))) NA_real_ else mean(z, na.rm = TRUE)
+          },
+          partial = TRUE
+        )
+      ) %>%
+      #mutate(smooth_xg = rollapplyr(xg, input$smooth_slider, mean, partial = TRUE),
+      #       smooth_opp_xg = rollapplyr(xg_conceded, input$smooth_slider, mean, partial = TRUE)) %>%
       mutate(opp_crest = case_when(short_team_name == "ARS" ~ "arsenal",
                                    short_team_name == "AVL" ~ "aston villa",
                                    short_team_name == "BOU"~ "bournemouth",
@@ -4174,8 +4245,19 @@ server <- function(input, output, session) {
                               T ~ "Smaller")) %>%
       pivot_longer(cols = c('smooth_xg','smooth_opp_xg'))
     
+    shiny::validate(
+      shiny::need(
+        nrow(final_df) > 0,
+        "No data available for the selected teams and gameweeks."
+      ),
+      shiny::need(
+        any(is.finite(final_df$value)),
+        "No valid XG values available to plot."
+      )
+    )
+    
     small_df <- final_df %>%
-      filter(round == max(round))
+      filter(round == max(round, na.rm = TRUE))
     
     
     gw_length <- input$gweeks[2] - input$gweeks[1]
@@ -4194,13 +4276,26 @@ server <- function(input, output, session) {
     }
       
     
+    max_y <- max(final_df$value[is.finite(final_df$value)])
+    
+    shiny::validate(
+      shiny::need(
+        length(max_y) > 0 && is.finite(max_y),
+        "No valid XG values available to plot."
+      )
+    )
+    
+    # validate(
+    #   need(is.finite(max_y), "No valid xG values available to plot")
+    # )
     
     p <- ggplot(final_df, aes(x = match, y = value)) +
       geom_hline(yintercept = 0, color = "gray60") +
       geom_borderline(aes(group = name, color = name), size = 1, bordercolour = "#F3E9E2", borderwidth = 0.5, show.legend = F) +
       geom_point(aes(fill = name), shape = 21, stroke = 0.75, size = 2, color = "#F3E9E2") +
       #geom_shadowtext(data = small_df %>% filter(Size == "Bigger"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = nudge_factor, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
-      #geom_shadowtext(data = small_df %>% filter(Size == "Smaller"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = -1*nudge_factor, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +      scale_x_continuous(name = NULL, labels = setNames(final_df$fixture,final_df$match), breaks = final_df$match) +
+      #geom_shadowtext(data = small_df %>% filter(Size == "Smaller"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = -1*nudge_factor, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +      
+      scale_x_continuous(name = NULL, labels = setNames(final_df$fixture,final_df$match), breaks = final_df$match) +
       geom_shadowtext(data = small_df %>% filter(Size == "Bigger") %>% filter(name == "smooth_xg"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = 0.3, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
       geom_shadowtext(data = small_df %>% filter(Size == "Bigger") %>% filter(name == "smooth_opp_xg"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = -0.3, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
       geom_shadowtext(data = small_df %>% filter(Size == "Smaller") %>% filter(name == "smooth_opp_xg"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = 0.3, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
@@ -4211,7 +4306,8 @@ server <- function(input, output, session) {
                          labels = c("Opposition XG", "XG")) +
       scale_fill_manual(values = c('#DB444B','#006BA2'),
                         labels = c("Opposition XG", "XG")) +
-      scale_y_continuous(limits = c(0, max(final_df$value) + 0.7)) +
+      #scale_y_continuous(limits = c(0, max(final_df$value) + 0.7)) +
+      scale_y_continuous(limits = c(0, max_y + 0.7)) +
       facet_wrap(~short_team_name) +
       labs(#title =  paste0("<img src='./Logo4.png' width='30'>"," Gameweek Ranks (Current Rank: ", data %>% pull(overall_rank) %>% tail(1),")"),
         title = paste0("<img src='./Logo4.png' width='30'> XG Trend Graph"),
@@ -4270,50 +4366,123 @@ server <- function(input, output, session) {
     
     content = function(file){
       
+      #team_matrix2 <- c(input$team_matrix2a, input$team_matrix2b, input$team_matrix2c)
+      
       fixtures_df <- Players_History %>%
         mutate(opposition = case_when(was_home == 'TRUE' ~ paste0('GW', round, ' - ', opp_short_team_name, " (H)"),
                                       was_home == 'FALSE' ~ paste0('GW', round, ' - ', opp_short_team_name, " (A)"))) %>%
         mutate(team = case_when(was_home == 'TRUE' ~ paste0('GW', round, ' - ', short_team_name, " (A)"),
                                 was_home == 'FALSE' ~ paste0('GW', round, ' - ', short_team_name, " (H)"))) %>%
         group_by(short_team_name, round, opposition, team) %>%
-        summarise(count = n()) %>%
+        summarise(count = n(), .groups = "drop") %>%
         ungroup() %>%
         group_by(short_team_name, round) %>%
         filter(count >= 11) %>%
         ungroup() %>%
         unite("merged",opposition:team, remove = F)
       
+      test_minutes <- Players_History %>%
+        mutate(
+          opposition = case_when(
+            was_home == "TRUE" ~ paste0("GW", round, " - ", opp_short_team_name, " (H)"),
+            was_home == "FALSE" ~ paste0("GW", round, " - ", opp_short_team_name, " (A)")
+          ),
+          team = case_when(
+            was_home == "TRUE" ~ paste0("GW", round, " - ", short_team_name, " (A)"),
+            was_home == "FALSE" ~ paste0("GW", round, " - ", short_team_name, " (H)")
+          )
+        ) %>%
+        unite("merged", opposition, team, sep = "_", remove = FALSE) %>%
+        filter(red_cards == 0, minutes == 90)
+      
+      
       Minutes_Data <- Players_History %>%
         mutate(opposition = case_when(was_home == 'TRUE' ~ paste0('GW', round, ' - ', opp_short_team_name, " (H)"),
                                       was_home == 'FALSE' ~ paste0('GW', round, ' - ', opp_short_team_name, " (A)"))) %>%
         mutate(team = case_when(was_home == 'TRUE' ~ paste0('GW', round, ' - ', short_team_name, " (A)"),
                                 was_home == 'FALSE' ~ paste0('GW', round, ' - ', short_team_name, " (H)"))) %>%
-        unite("merged",opposition:team, remove = F) %>%
+        unite("merged", opposition, team, sep = "_", remove = FALSE) %>%
         filter(red_cards == 0) %>%
         filter(minutes == 90) %>%
         filter(merged %in% fixtures_df$merged) %>%
         group_by(short_team_name, opp_short_team_name, round, merged) %>%
-        reframe(xg_conceded = max(expected_goals_conceded),
-                opposition = unique(opposition),
-                team = unique(team),
-                opp_strength = unique(opp_strength),
-                goals_conceded = max(goals_conceded)) %>% 
+        reframe(
+          xg_conceded = if (all(is.na(expected_goals_conceded))) {
+            NA_real_
+          } else {
+            max(expected_goals_conceded, na.rm = TRUE)
+          },
+          opposition = first(opposition),
+          team = first(team),
+          opp_strength = first(opp_strength),
+          goals_conceded = if (all(is.na(goals_conceded))) {
+            NA_real_
+          } else {
+            max(goals_conceded, na.rm = TRUE)
+          }
+        ) %>%
         unite("merged2",team:opposition, remove = F) %>%
         arrange(desc(merged))
       
       
-      tmp <- Minutes_Data %>% select(-short_team_name, -opp_short_team_name, -team, -merged2) %>% rename(opp_team = opposition, mystery = merged, xg = xg_conceded, strength = opp_strength, goals = goals_conceded) #%>%
-      #arrange(desc(mystery))
+      tmp <- Minutes_Data %>%
+        select(
+          short_team_name,
+          opp_short_team_name,
+          round,
+          xg_conceded
+        ) %>%
+        rename(
+          opponent_team = short_team_name,
+          opponent_opposition = opp_short_team_name,
+          xg = xg_conceded
+        )
       
-      #test <- bind_cols(Minutes_Data,tmp)
       
-      final_df <- left_join(Minutes_Data,tmp, by = c('merged2' = 'mystery', 'round')) %>%
-        filter(team != opposition) %>%
+      joined_df <- left_join(
+        Minutes_Data,
+        tmp,
+        by = c(
+          "round",
+          "short_team_name" = "opponent_opposition",
+          "opp_short_team_name" = "opponent_team"
+        )
+      )
+      
+      print(
+        joined_df %>%
+          summarise(
+            rows = n(),
+            matched_xg = sum(!is.na(xg)),
+            missing_xg = sum(is.na(xg)),
+            matched_opponent = sum(!is.na(xg_conceded))
+          )
+      )
+      final_df <- joined_df  %>%
+        filter(short_team_name != opp_short_team_name) %>%
         select(-merged,-merged2) %>%
         arrange(round, short_team_name) %>%
         group_by(short_team_name) %>%
-        mutate(smooth_xg = rollapplyr(xg, input$smooth_slider, mean, partial = TRUE),
-               smooth_opp_xg = rollapplyr(xg_conceded, input$smooth_slider, mean, partial = TRUE)) %>%
+        mutate(
+          smooth_xg = rollapplyr(
+            xg,
+            input$smooth_slider,
+            function(z) {
+              if (all(is.na(z))) NA_real_ else mean(z, na.rm = TRUE)
+            },
+            partial = TRUE
+          ),
+          smooth_opp_xg = rollapplyr(
+            xg_conceded,
+            input$smooth_slider,
+            function(z) {
+              if (all(is.na(z))) NA_real_ else mean(z, na.rm = TRUE)
+            },
+            partial = TRUE
+          )
+        ) %>%
+        #mutate(smooth_xg = rollapplyr(xg, input$smooth_slider, mean, partial = TRUE),
+        #       smooth_opp_xg = rollapplyr(xg_conceded, input$smooth_slider, mean, partial = TRUE)) %>%
         mutate(opp_crest = case_when(short_team_name == "ARS" ~ "arsenal",
                                      short_team_name == "AVL" ~ "aston villa",
                                      short_team_name == "BOU"~ "bournemouth",
@@ -4347,8 +4516,19 @@ server <- function(input, output, session) {
                                 T ~ "Smaller")) %>%
         pivot_longer(cols = c('smooth_xg','smooth_opp_xg'))
       
+      shiny::validate(
+        shiny::need(
+          nrow(final_df) > 0,
+          "No data available for the selected teams and gameweeks."
+        ),
+        shiny::need(
+          any(is.finite(final_df$value)),
+          "No valid XG values available to plot."
+        )
+      )
+      
       small_df <- final_df %>%
-        filter(round == max(round))
+        filter(round == max(round, na.rm = TRUE))
       
       
       gw_length <- input$gweeks[2] - input$gweeks[1]
@@ -4367,25 +4547,39 @@ server <- function(input, output, session) {
       }
       
       
+      max_y <- max(final_df$value[is.finite(final_df$value)])
+      
+      shiny::validate(
+        shiny::need(
+          length(max_y) > 0 && is.finite(max_y),
+          "No valid XG values available to plot."
+        )
+      )
+      
+      # validate(
+      #   need(is.finite(max_y), "No valid xG values available to plot")
+      # )
       
       p <- ggplot(final_df, aes(x = match, y = value)) +
         geom_hline(yintercept = 0, color = "gray60") +
         geom_borderline(aes(group = name, color = name), size = 1, bordercolour = "#F3E9E2", borderwidth = 0.5, show.legend = F) +
         geom_point(aes(fill = name), shape = 21, stroke = 0.75, size = 2, color = "#F3E9E2") +
         #geom_shadowtext(data = small_df %>% filter(Size == "Bigger"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = nudge_factor, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
-        #geom_shadowtext(data = small_df %>% filter(Size == "Smaller"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = -1*nudge_factor, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +      scale_x_continuous(name = NULL, labels = setNames(final_df$fixture,final_df$match), breaks = final_df$match) +
+        #geom_shadowtext(data = small_df %>% filter(Size == "Smaller"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = -1*nudge_factor, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +      
+        scale_x_continuous(name = NULL, labels = setNames(final_df$fixture,final_df$match), breaks = final_df$match) +
         geom_shadowtext(data = small_df %>% filter(Size == "Bigger") %>% filter(name == "smooth_xg"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = 0.3, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
         geom_shadowtext(data = small_df %>% filter(Size == "Bigger") %>% filter(name == "smooth_opp_xg"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = -0.3, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
         geom_shadowtext(data = small_df %>% filter(Size == "Smaller") %>% filter(name == "smooth_opp_xg"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = 0.3, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
         geom_shadowtext(data = small_df %>% filter(Size == "Smaller") %>% filter(name == "smooth_xg"), aes(label = round(value, digits = 2), color = name), size = 5, family = "Lato", nudge_y = -0.3, bg.colour = "#F3E9E2", bg.r = 0.05, show.legend = F) +
         # "#3288BD","#5E4FA2"
+        #c('#DB444B','#006BA2','#3EBCD2','#379A8B','#EBB434','#B4BA39','#9A607F','#D1B07C')
         scale_color_manual(values = c('#DB444B','#006BA2'),
                            labels = c("Opposition XG", "XG")) +
         scale_fill_manual(values = c('#DB444B','#006BA2'),
                           labels = c("Opposition XG", "XG")) +
-        scale_y_continuous(limits = c(0, max(final_df$value) + 0.7)) +
+        #scale_y_continuous(limits = c(0, max(final_df$value) + 0.7)) +
+        scale_y_continuous(limits = c(0, max_y + 0.7)) +
         facet_wrap(~short_team_name) +
-        guides(fill = guide_legend(override.aes = list(size = 8))) +
         labs(#title =  paste0("<img src='./Logo4.png' width='30'>"," Gameweek Ranks (Current Rank: ", data %>% pull(overall_rank) %>% tail(1),")"),
           title = paste0("<img src='./Logo4.png' width='30'> XG Trend Graph"),
           caption = "Data Taken From FPL Website | Follow @Data_Vizard_<img src='./Logo4.png' width='13'>",
@@ -4393,6 +4587,7 @@ server <- function(input, output, session) {
         ) +
         xlab("Match Number") +
         ylab("Expected Goals (XG)") +
+        guides(fill = guide_legend(override.aes = list(size = 8))) +
         #Adjust Theme to suit this plot
         theme(panel.grid.major.x = element_blank(),
               #panel.grid.major.x = element_blank(),
@@ -4409,7 +4604,7 @@ server <- function(input, output, session) {
               plot.title = element_markdown(color = "black", size = 24, family = "Lato"),
               plot.caption = element_markdown(color = "black", size = 10, family = "Lato"),
               plot.subtitle = element_markdown(size = 16, color = "gray30", family = "Lato", hjust = 0.19),
-              legend.text = element_text(color = "gray20", size = 12, family = "Lato", hjust = 0),
+              legend.text = element_text(color = "black", size = 12, family = "Lato", hjust = 0),
               legend.title = element_blank(),
               legend.key = element_blank(),
               legend.margin=margin(0,0,0,0),
